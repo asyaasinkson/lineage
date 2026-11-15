@@ -1,24 +1,28 @@
-from config import db_database
+from config import db_database, db_use_local_files
 from os import getcwd
 drop_database = f"""IF EXISTS (SELECT name from sys.databases WHERE (name = '{db_database}'))
     BEGIN
         ALTER DATABASE {db_database} SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
         DROP DATABASE {db_database};
     END;"""
-create_database = f"""
+if db_use_local_files:
+    create_database = f"""
 CREATE DATABASE {db_database} ON
 (NAME = Sales_dat,
-    FILENAME = '{getcwd()}\databases\{db_database}.mdf',
+    FILENAME = '{getcwd()}\\databases\\{db_database}.mdf',
     SIZE = 10,
     MAXSIZE = 50,
     FILEGROWTH = 5)
 LOG ON
 (NAME = Sales_log,
-    FILENAME = '{getcwd()}\databases\{db_database}.ldf',
+    FILENAME = '{getcwd()}\\databases\\{db_database}.ldf',
     SIZE = 5 MB,
     MAXSIZE = 25 MB,
     FILEGROWTH = 5 MB);
 """
+else:
+    # Server-side default data folder (e.g. /var/opt/mssql/data in the Docker image).
+    create_database = f"CREATE DATABASE {db_database};"
 
 create_lineage_structure = f"""
 IF OBJECT_ID('dbo.DataLineage', 'U') IS NOT NULL DROP TABLE dbo.DataLineage; 
